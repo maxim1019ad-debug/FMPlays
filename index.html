@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FMPlays – by FMPloyxStudio</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0d1017;color:#e8eef7;
+    font-family:'Segoe UI',system-ui,-apple-system,sans-serif;user-select:none;-webkit-tap-highlight-color:transparent;}
+  input,button,select{font-family:inherit;outline:none;}
+  button{cursor:pointer;}
+  #gameCanvas{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:1;background:#070a10;}
+  #gameCanvas.hidden{display:none;}
+
+  .screen{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;padding:20px;
+    background:radial-gradient(circle at 50% 25%,#1a2438 0%,#070a10 75%);}
+  .screen.active{display:flex;}
+
+  .login-card{width:min(420px,100%);padding:32px 28px;background:linear-gradient(180deg,#1a2232,#0f1520);
+    border:1px solid #2a3548;border-radius:20px;box-shadow:0 25px 70px rgba(0,0,0,.7);
+    display:flex;flex-direction:column;gap:12px;animation:pop .3s ease;}
+  @keyframes pop{from{transform:scale(.94);opacity:0}to{transform:scale(1);opacity:1}}
+  .login-card h1{text-align:center;font-size:44px;font-weight:900;letter-spacing:2px;
+    background:linear-gradient(90deg,#00b843,#00a2ff 50%,#b06bff);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1;}
+  .login-card h2{font-size:24px;text-align:center;font-weight:700;}
+  .studio{text-align:center;color:#7d8fa8;font-size:12px;letter-spacing:3px;text-transform:uppercase;margin-bottom:6px;}
+  .login-card label{font-size:12px;color:#8ea0bb;text-transform:uppercase;letter-spacing:1px;margin-top:6px;}
+  .login-card input{width:100%;padding:13px 15px;background:#0b121d;border:1px solid #253148;border-radius:11px;
+    color:#e8eef7;font-size:15px;transition:.16s;}
+  .login-card input:focus{border-color:#00a2ff;box-shadow:0 0 0 3px rgba(0,162,255,.16);}
+
+  .btn-play{padding:15px 18px;border-radius:12px;border:none;
+    background:linear-gradient(135deg,#00c853,#00a040);color:#fff;
+    font-weight:800;font-size:16px;letter-spacing:.5px;transition:.16s;box-shadow:0 4px 18px rgba(0,200,83,.28);}
+  .btn-play:hover{filter:brightness(1.1);transform:translateY(-1px);}
+  .btn-play.big{font-size:20px;padding:18px 26px;letter-spacing:1.5px;}
+  .btn-secondary{padding:13px 18px;border-radius:12px;background:#1a2536;border:1px solid #2c3b52;
+    color:#dbe6f4;font-weight:600;font-size:14px;transition:.16s;}
+  .btn-secondary:hover{background:#22304a;border-color:#3c5070;}
+  .btn-ghost{padding:10px 16px;border-radius:10px;background:transparent;border:1px solid #1e2a3e;
+    color:#7d8fa8;font-size:12px;transition:.16s;}
+  .btn-ghost:hover{color:#c8d6e8;border-color:#3a4e6d;}
+  .err{color:#ff6b6b;font-size:13px;text-align:center;min-height:16px;font-weight:500;}
+
+  #lobby{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;
+    background:linear-gradient(180deg,#0d1420,#05070b);}
+  #lobby.hidden{display:none;}
+  .lobby-header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 22px;
+    background:linear-gradient(180deg,#131c2c,#0d1420);border-bottom:1px solid #1e2a3e;box-shadow:0 4px 24px rgba(0,0,0,.35);}
+  .brand{font-size:26px;font-weight:900;letter-spacing:1px;
+    background:linear-gradient(90deg,#00b843,#00a2ff);-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .user-info{display:flex;align-items:center;gap:8px;font-size:14px;}
+  .user-info span:first-child{font-weight:700;color:#dbe6f4;}
+  .badge{background:#0b121d;border:1px solid #253148;border-radius:7px;padding:3px 9px;
+    font-size:11px;color:#7d8fa8;font-weight:600;letter-spacing:.5px;}
+  .badge.admin{background:linear-gradient(135deg,#5a1e00,#3a1400);border-color:#ff8a00;color:#ffb366;}
+  .coins-box{display:flex;align-items:center;gap:8px;background:linear-gradient(135deg,#3a2a00,#2a1e00);
+    border:1px solid #5a4500;border-radius:11px;padding:8px 14px;font-weight:800;color:#ffc531;font-size:15px;}
+  .coins-box button{background:linear-gradient(135deg,#00c853,#009c40);border:none;border-radius:7px;
+    padding:5px 10px;color:#fff;font-weight:800;font-size:12px;margin-left:4px;transition:.15s;}
+  .coins-box button:hover{filter:brightness(1.15);}
+  .coins-box button:disabled{background:#2a3548;color:#5f7391;cursor:not-allowed;filter:none;}
+  .money-box{display:flex;align-items:center;gap:8px;background:linear-gradient(135deg,#003a2a,#002a1e);
+    border:1px solid #00a060;border-radius:11px;padding:8px 14px;font-weight:800;color:#2ee06a;font-size:15px;}
+  .btn-logout{margin-left:auto;background:transparent;border:1px solid #3a1e1e;border-radius:10px;
+    color:#ff8a8a;padding:8px 14px;font-size:12px;font-weight:600;transition:.15s;}
+  .btn-logout:hover{background:#2a1515;border-color:#5a2a2a;}
+
+  .lobby-tabs{display:flex;gap:5px;padding:10px 22px;background:#0a1119;border-bottom:1px solid #1a2332;overflow-x:auto;}
+  .lobby-tabs button{padding:11px 18px;background:transparent;border:1px solid transparent;border-radius:10px;
+    color:#8ea0bb;font-size:13px;font-weight:600;white-space:nowrap;transition:.15s;}
+  .lobby-tabs button:hover{color:#dbe6f4;background:#131c2c;}
+  .lobby-tabs button.active{background:linear-gradient(135deg,#00a2ff,#0077cc);color:#fff;border-color:#2eb0ff;}
+
+  .lobby-content{flex:1;overflow-y:auto;padding:26px 22px 160px;}
+  .tab-page{display:none;max-width:900px;margin:0 auto;animation:fade .25s ease;}
+  .tab-page.active{display:block;}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .tab-page h2{font-size:22px;margin-bottom:8px;color:#f4f8ff;}
+  .tab-page > p{color:#8ea0bb;font-size:14px;margin-bottom:20px;}
+
+  .game-card{background:linear-gradient(135deg,#1a2a3c,#0e1825);border:1px solid #2c3d55;border-radius:18px;
+    padding:26px;margin-top:10px;box-shadow:0 12px 40px rgba(0,0,0,.35);}
+  .game-card h3{font-size:22px;color:#fff;margin-bottom:8px;}
+  .game-card p{color:#8ea0bb;font-size:14px;margin-bottom:18px;line-height:1.5;}
+
+  .play-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;}
+  .btn-editor{padding:15px 22px;border-radius:12px;border:none;background:linear-gradient(135deg,#ff8a00,#e65c00);
+    color:#fff;font-weight:800;font-size:16px;letter-spacing:.5px;transition:.16s;}
+  .btn-editor:hover{filter:brightness(1.1);transform:translateY(-1px);}
+  .btn-car{padding:15px 22px;border-radius:12px;border:none;background:linear-gradient(135deg,#b06bff,#7d3fc4);
+    color:#fff;font-weight:800;font-size:16px;letter-spacing:.5px;transition:.16s;}
+  .btn-car:hover{filter:brightness(1.1);transform:translateY(-1px);}
+
+  .code-section{margin-top:20px;padding-top:20px;border-top:1px solid #253148;}
+  .code-section label{color:#8ea0bb;font-size:12px;display:block;margin-bottom:8px;
+    text-transform:uppercase;letter-spacing:1px;font-weight:600;}
+  .code-input-row{display:flex;gap:8px;flex-wrap:wrap;}
+  .code-input-row input{flex:1;min-width:200px;padding:12px 14px;background:#0b121d;border:1px solid #253148;
+    border-radius:10px;color:#e8eef7;font-size:13px;}
+  .code-input-row input:focus{border-color:#00a2ff;}
+  .code-input-row button{padding:12px 20px;background:linear-gradient(135deg,#00a2ff,#0077cc);
+    border:none;border-radius:10px;color:#fff;font-weight:700;font-size:13px;}
+
+  .gfx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:8px;}
+  .gfx-grid button{padding:16px 12px;background:#131c2c;border:1px solid #253148;border-radius:12px;
+    color:#b7c8dc;font-weight:600;font-size:14px;transition:.15s;text-align:left;}
+  .gfx-grid button:hover{background:#1a2536;border-color:#3a5070;}
+  .gfx-grid button.active{background:linear-gradient(135deg,#00a2ff,#0077cc);color:#fff;border-color:#2eb0ff;}
+
+  .skin-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;margin-top:8px;}
+  .skin-card{background:#131c2c;border:1px solid #253148;border-radius:14px;padding:14px;text-align:center;
+    transition:.15s;cursor:pointer;}
+  .skin-card:hover{background:#1a2536;transform:translateY(-2px);}
+  .skin-card.active{border-color:#00c853;background:#0f2018;box-shadow:0 0 0 2px rgba(0,200,83,.35);}
+  .skin-preview{width:60px;height:60px;border-radius:50%;margin:0 auto 10px;
+    box-shadow:inset 0 -8px 20px rgba(0,0,0,.35),0 4px 14px rgba(0,0,0,.4);}
+  .skin-card span{font-size:13px;font-weight:600;color:#dbe6f4;}
+
+  /* Game HUD shared */
+  .hud-overlay{position:fixed;inset:0;z-index:20;pointer-events:none;}
+  .hud-overlay.hidden{display:none;}
+  .hud-top{position:absolute;top:14px;left:50%;transform:translateX(-50%);
+    display:flex;align-items:center;gap:14px;background:rgba(10,16,27,.85);backdrop-filter:blur(10px);
+    border:1px solid #2a3548;border-radius:14px;padding:10px 16px;pointer-events:auto;
+    box-shadow:0 8px 32px rgba(0,0,0,.55);}
+  .hud-user{display:flex;align-items:center;gap:10px;font-size:14px;}
+  .hud-user span:first-child{font-weight:700;color:#dbe6f4;}
+  .hud-user .hud-badge{background:linear-gradient(135deg,#3a2a00,#2a1e00);border:1px solid #5a4500;
+    color:#ffc531;font-weight:800;padding:4px 10px;border-radius:8px;font-size:13px;}
+  .hud-user .hud-badge.money{background:linear-gradient(135deg,#003a2a,#002a1e);border-color:#00a060;color:#2ee06a;}
+  .btn-leave{padding:8px 14px;background:transparent;border:1px solid #3a1e1e;border-radius:9px;
+    color:#ff8a8a;font-weight:600;font-size:12px;pointer-events:auto;}
+  .btn-leave:hover{background:#2a1515;border-color:#5a2a2a;}
+  .hud-controls{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);
+    background:rgba(10,16,27,.8);backdrop-filter:blur(8px);border:1px solid #1e2a3e;border-radius:10px;
+    padding:8px 16px;font-size:12px;color:#7d8fa8;white-space:nowrap;}
+  .hud-controls b{color:#2ee06a;font-weight:700;}
+
+  /* Obby chat */
+  .obby-chat{position:absolute;bottom:20px;left:20px;width:min(360px,calc(100vw - 40px));
+    display:flex;flex-direction:column;gap:8px;pointer-events:auto;}
+  #obby-chat-log{background:rgba(10,16,27,.78);backdrop-filter:blur(10px);border:1px solid #1e2a3e;
+    border-radius:12px;padding:10px 14px;height:180px;overflow-y:auto;display:flex;flex-direction:column;
+    gap:5px;font-size:13px;line-height:1.45;}
+  .chat-msg{color:#b7c8dc;word-wrap:break-word;}
+  .chat-msg b{font-weight:700;}
+  .chat-msg.system{color:#7d8fa8;font-style:italic;font-size:12px;}
+  .chat-input-row{display:flex;gap:6px;}
+  .chat-input-row input{flex:1;padding:10px 14px;background:rgba(10,16,27,.85);backdrop-filter:blur(10px);
+    border:1px solid #253148;border-radius:10px;color:#e8eef7;font-size:13px;}
+  .chat-input-row button{padding:10px 16px;background:linear-gradient(135deg,#00a2ff,#0077cc);
+    border:none;border-radius:10px;color:#fff;font-weight:700;font-size:14px;}
+
+  .obby-cp{position:absolute;top:76px;left:50%;transform:translateX(-50%);
+    background:rgba(10,16,27,.85);border:1px solid #2a3548;border-radius:10px;
+    padding:6px 14px;font-size:12px;font-weight:700;color:#2ee06a;letter-spacing:.5px;}
+
+  /* Editor toolbar */
+  .editor-info{position:absolute;top:14px;left:50%;transform:translateX(-50%);
+    display:flex;gap:18px;align-items:center;flex-wrap:wrap;justify-content:center;
+    background:rgba(10,16,27,.9);backdrop-filter:blur(10px);border:1px solid #ff8a00;border-radius:14px;
+    padding:10px 18px;pointer-events:auto;font-size:13px;color:#b7c8dc;max-width:96vw;}
+  .editor-info b{color:#ffc531;}
+  .editor-info .selected-info{color:#2ee06a;font-weight:600;}
+  .editor-toolbar{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);
+    background:rgba(10,16,27,.92);backdrop-filter:blur(12px);border:1px solid #2a3548;border-radius:16px;
+    padding:12px 14px;pointer-events:auto;display:flex;flex-direction:column;gap:8px;max-width:96vw;}
+  .toolbar-row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center;}
+  .toolbar-row button{padding:9px 13px;background:#182337;border:1px solid #2c3b52;border-radius:9px;
+    color:#b7c8dc;font-weight:600;font-size:12px;transition:.14s;}
+  .toolbar-row button:hover{background:#22304a;color:#fff;border-color:#3c5070;}
+  .toolbar-row button.active{background:linear-gradient(135deg,#00a2ff,#0077cc);color:#fff;border-color:#2eb0ff;}
+  .toolbar-row button.primary{background:linear-gradient(135deg,#00c853,#00a040);border-color:#4bff88;color:#fff;}
+  .toolbar-row button.gold{background:linear-gradient(135deg,#ffc531,#f59e0b);border-color:#ffd966;color:#1a1000;}
+  .toolbar-row button.danger{background:linear-gradient(135deg,#ff5f5f,#c81e1e);border-color:#ff7a7a;color:#fff;}
+  .color-btn{width:26px;height:26px;border-radius:50%;border:2px solid transparent;padding:0 !important;min-width:26px;}
+  .color-btn.active{border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.35);}
+  .color-label{color:#7d8fa8;font-size:11px;text-transform:uppercase;letter-spacing:.5px;align-self:center;}
+
+  /* Car speedo */
+  .car-speedo{position:absolute;right:22px;bottom:22px;background:rgba(10,16,27,.9);backdrop-filter:blur(12px);
+    border:1px solid #2a3548;border-radius:16px;padding:14px 18px;min-width:250px;pointer-events:auto;
+    display:flex;flex-direction:column;gap:8px;}
+  .speedo-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;}
+  .speedo-big{display:flex;align-items:baseline;gap:6px;color:#fff;font-weight:900;font-size:38px;line-height:1;}
+  .speedo-big .unit{font-size:13px;font-weight:600;color:#8ea0bb;letter-spacing:1px;}
+  .speedo-gear{background:linear-gradient(135deg,#ffc531,#f59e0b);color:#1a1000;font-weight:900;font-size:22px;
+    padding:5px 14px;border-radius:10px;min-width:44px;text-align:center;}
+  .speedo-rpm-bar{height:8px;background:#0b121d;border-radius:4px;overflow:hidden;border:1px solid #1e2a3e;}
+  .speedo-rpm-fill{height:100%;width:0%;background:linear-gradient(90deg,#2ee06a 0%,#ffc531 60%,#ff4444 90%);
+    transition:width .08s linear;border-radius:4px;}
+  .speedo-labels{display:flex;justify-content:space-between;font-size:11px;color:#8ea0bb;font-weight:600;}
+  .speedo-labels #car-mode-val{color:#00a2ff;font-weight:700;}
+  .speedo-fuel{display:flex;align-items:center;gap:8px;font-size:12px;color:#b7c8dc;font-weight:600;
+    padding-top:6px;border-top:1px solid #1e2a3e;}
+  .fuel-bar{flex:1;height:8px;background:#0b121d;border-radius:4px;overflow:hidden;border:1px solid #1e2a3e;}
+  .fuel-fill{height:100%;width:100%;background:linear-gradient(90deg,#ff4444 0%,#ffc531 30%,#2ee06a 60%);
+    transition:width .15s linear;border-radius:4px;}
+  .fuel-fill.low{background:linear-gradient(90deg,#ff0000,#ff4444,#ffc531);}
+
+  .gas-panel{position:absolute;right:22px;bottom:290px;background:linear-gradient(135deg,#0a2a12,#051a0a);
+    border:2px solid #2ee06a;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;
+    gap:8px;pointer-events:auto;min-width:220px;box-shadow:0 0 30px rgba(46,224,106,.25);}
+  .gas-panel.hidden{display:none;}
+  .gas-title{color:#2ee06a;font-weight:900;font-size:15px;letter-spacing:1.5px;text-align:center;}
+  .gas-btn{padding:11px 16px;border:none;border-radius:10px;background:linear-gradient(135deg,#00c853,#00a040);
+    color:#fff;font-weight:700;font-size:13px;}
+  .gas-btn.secondary{background:linear-gradient(135deg,#00a2ff,#0077cc);}
+
+  .car-actions{position:absolute;bottom:22px;left:22px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:auto;}
+  .car-actions button{padding:12px 16px;background:rgba(10,16,27,.9);backdrop-filter:blur(10px);
+    border:1px solid #2a3548;border-radius:11px;color:#dbe6f4;font-weight:700;font-size:13px;}
+  .car-actions button:hover{background:#1a2536;color:#fff;}
+  .car-actions button.special{background:linear-gradient(135deg,#ff8a00,#e65c00);border-color:#ffb366;color:#fff;}
+
+  /* Modals */
+  .modal{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:20px;
+    background:rgba(0,0,0,.75);backdrop-filter:blur(6px);}
+  .modal.active{display:flex;}
+  .modal-content{width:min(900px,100%);max-height:90vh;overflow-y:auto;background:linear-gradient(180deg,#16202e,#0c131c);
+    border:1px solid #2a3548;border-radius:20px;padding:26px;animation:pop .25s ease;}
+  .modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;
+    padding-bottom:14px;border-bottom:1px solid #253148;}
+  .modal-header h2{font-size:24px;font-weight:800;background:linear-gradient(90deg,#ff8a00,#ffc531);
+    -webkit-background-clip:text;background-clip:text;color:transparent;}
+  .modal-close{background:transparent;border:1px solid #3a1e1e;border-radius:10px;color:#ff8a8a;
+    padding:8px 14px;font-weight:700;font-size:13px;}
+  .modal-close:hover{background:#2a1515;}
+
+  .car-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;}
+  .car-card{background:linear-gradient(135deg,#1a2536,#0f1825);border:1px solid #2a3548;border-radius:16px;
+    padding:18px;display:flex;flex-direction:column;gap:10px;}
+  .car-card.owned{border-color:#00c853;}
+  .car-card.current{border-color:#ffc531;}
+  .car-card h3{font-size:18px;color:#fff;font-weight:800;}
+  .car-card .car-desc{font-size:12px;color:#8ea0bb;line-height:1.4;flex:1;}
+  .car-card .car-stats{display:flex;gap:10px;font-size:11px;color:#b7c8dc;font-weight:600;}
+  .car-card .car-stats span{background:#0b121d;padding:4px 8px;border-radius:6px;border:1px solid #1e2a3e;}
+  .car-card .car-price{font-size:16px;font-weight:800;color:#ffc531;}
+  .car-card .car-price.free{color:#2ee06a;}
+  .car-card .car-price.coins{color:#00a2ff;}
+  .car-card button{padding:11px 16px;border:none;border-radius:10px;font-weight:700;font-size:13px;}
+  .car-card button.buy{background:linear-gradient(135deg,#00c853,#00a040);color:#fff;}
+  .car-card button.buy:disabled{background:#2a3548;color:#5f7391;cursor:not-allowed;}
+  .car-card button.equip{background:linear-gradient(135deg,#00a2ff,#0077cc);color:#fff;}
+  .car-card button.equipped{background:#2a3548;color:#5f7391;cursor:default;}
+
+  .tuning-section{background:#0b121d;border:1px solid #1e2a3e;border-radius:14px;padding:18px;margin-bottom:16px;}
+  .tuning-section h3{font-size:16px;color:#fff;margin-bottom:14px;font-weight:800;}
+  .tuning-row{display:flex;align-items:center;gap:14px;margin-bottom:12px;font-size:13px;color:#b7c8dc;}
+  .tuning-row label{min-width:130px;font-weight:600;}
+  .tuning-row input[type="range"]{flex:1;accent-color:#00a2ff;}
+  .tuning-row .val{min-width:70px;text-align:right;font-weight:800;color:#00a2ff;font-family:monospace;}
+  .tuning-row .color-picker{width:52px;height:34px;border:2px solid #253148;border-radius:8px;cursor:pointer;padding:0;}
+  .big-action{width:100%;padding:16px;border:none;border-radius:12px;background:linear-gradient(135deg,#ffc531,#f59e0b);
+    color:#1a1000;font-weight:900;font-size:15px;letter-spacing:.5px;margin-top:8px;}
+
+  .toast{position:fixed;top:80px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,#1a2a3c,#0f1825);
+    border:1px solid #3a5070;border-radius:12px;padding:12px 22px;font-size:14px;font-weight:600;color:#e8eef7;
+    z-index:100;box-shadow:0 10px 40px rgba(0,0,0,.6);animation:toastIn .3s ease;transition:opacity .35s;max-width:90vw;text-align:center;}
+  @keyframes toastIn{from{transform:translate(-50%,-14px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+
+  .hidden{display:none !important;}
+</style>
+</head>
+<body>
+
+<canvas id="gameCanvas" class="hidden"></canvas>
+
+<!-- LOGIN -->
+<div id="scr-login" class="screen active">
+  <div class="login-card">
+    <h1>FMPlays</h1>
+    <p class="studio">by FMPloyxStudio</p>
+    <button class="btn-play" id="btn-guest">Ohne E-Mail spielen</button>
+    <button class="btn-secondary" id="btn-email-open">Mit E-Mail anmelden</button>
+    <button class="btn-ghost" id="btn-admin-open">🔧 Admin-Login</button>
+  </div>
+</div>
+
+<div id="scr-email" class="screen">
+  <div class="login-card">
+    <h2>Mit E-Mail anmelden</h2>
+    <label>Spielername</label>
+    <input id="inp-name" maxlength="16" placeholder="DeinName" autocomplete="off">
+    <label>E-Mail</label>
+    <input id="inp-email" type="email" placeholder="name@beispiel.de" autocomplete="off">
+    <label>4-stellige PIN</label>
+    <input id="inp-pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off">
+    <p class="err" id="email-err"></p>
+    <button class="btn-play" id="btn-email-login">Anmelden</button>
+    <button class="btn-ghost" id="btn-email-back">← Zurück</button>
+  </div>
+</div>
+
+<div id="scr-admin" class="screen">
+  <div class="login-card">
+    <h2>🔧 Admin-Login</h2>
+    <label>Admin-Code</label>
+    <input id="inp-admin-code" placeholder="Admin-Code" autocomplete="off">
+    <p class="err" id="admin-err"></p>
+    <button class="btn-play" id="btn-admin-login">Anmelden</button>
+    <button class="btn-ghost" id="btn-admin-back">← Zurück</button>
+  </div>
+</div>
+
+<!-- LOBBY -->
+<div id="lobby" class="hidden">
+  <header class="lobby-header">
+    <div class="brand">FMPlays</div>
+    <div class="user-info">
+      <span id="lobby-name">-</span>
+      <span class="badge" id="lobby-id">-</span>
+      <span class="badge admin hidden" id="lobby-admin-badge">ADMIN</span>
+    </div>
+    <div class="coins-box">
+      <span>🪙</span>
+      <span id="lobby-coins">0</span>
+      <span style="font-size:11px;opacity:.85;">FM</span>
+      <button id="btn-daily">+1</button>
+    </div>
+    <div class="money-box">
+      <span>💵</span>
+      <span id="lobby-money">10.000</span>
+    </div>
+    <button class="btn-logout" id="btn-logout">Abmelden</button>
+  </header>
+
+  <nav class="lobby-tabs">
+    <button data-tab="home" class="active">🏠 Start</button>
+    <button data-tab="settings">⚙️ Einstellungen</button>
+    <button data-tab="skins">👕 Skins</button>
+  </nav>
+
+  <main class="lobby-content">
+    <div class="tab-page active" id="tab-home">
+      <h2>Willkommen zurück!</h2>
+      <p>Wähle dein Spiel und leg los.</p>
+      <div class="game-card">
+        <h3>🏁 3D Obby</h3>
+        <p>Springe über schwebende Plattformen, meide Lava und erreiche das Ziel. Sammle FM Münzen!</p>
+        <div class="play-row">
+          <button class="btn-play big" id="btn-play-obby">OBBY SPIELEN</button>
+          <button class="btn-editor" id="btn-build-obby">🛠️ BAUE OBBY</button>
+        </div>
+        <div class="code-section">
+          <label>🔗 Obby-Code oder Befehl</label>
+          <div class="code-input-row">
+            <input id="obby-code-input" placeholder='Tippe "Baue Obby" oder Code ein...'>
+            <button id="btn-code-load">📥 Laden</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="game-card">
+        <h3>🚗 3D Auto-Welt (Babylon.js)</h3>
+        <p>Fahre detailreiche Sportwagen durch die Stadt. Autohändler, Tuning-Garage und realistische PBR-Lack-Spiegelungen!</p>
+        <div class="play-row">
+          <button class="btn-car big" id="btn-play-car">AUTO-WELT STARTEN</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-page" id="tab-settings">
+      <h2>Grafik-Einstellungen</h2>
+      <p>Wähle die Qualität – wirkt auf Render-Auflösung und Schatten.</p>
+      <div class="gfx-grid" id="gfx-grid"></div>
+    </div>
+
+    <div class="tab-page" id="tab-skins">
+      <h2>Skins</h2>
+      <p>Deine Charakterfarbe.</p>
+      <div class="skin-grid" id="skin-grid"></div>
+    </div>
+  </main>
+</div>
+
+<!-- OBBY HUD -->
+<div id="obby-hud" class="hud-overlay hidden">
+  <div class="hud-top">
+    <div class="hud-user">
+      <span id="obby-player-name">-</span>
+      <span class="hud-badge">🪙 <span id="obby-coins">0</span></span>
+    </div>
+    <button class="btn-leave" id="obby-exit">Verlassen</button>
+  </div>
+  <div class="obby-cp" id="obby-cp">Checkpoint: Start</div>
+  <div class="obby-chat">
+    <div id="obby-chat-log"></div>
+    <div class="chat-input-row">
+      <input id="obby-chat-input" placeholder="Chat..." maxlength="100">
+      <button id="obby-chat-send">➤</button>
+    </div>
+  </div>
+  <div class="hud-controls">WASD Laufen · Leertaste Springen · Maus Kamera</div>
+</div>
+
+<!-- EDITOR UI -->
+<div id="editor-hud" class="hud-overlay hidden">
+  <div class="editor-info">
+    <span>🛠️ <b>Creator-Modus</b></span>
+    <span>Blöcke: <b id="ed-block-count">0</b></span>
+    <span class="selected-info" id="ed-selected-info">Kein Block</span>
+  </div>
+  <div class="editor-toolbar">
+    <div class="toolbar-row">
+      <button data-btype="normal" class="active">🟦 Plattform</button>
+      <button data-btype="lava">🟥 Lava</button>
+      <button data-btype="checkpoint">🟩 Checkpoint</button>
+      <button data-btype="goal">🟨 Ziel</button>
+      <button data-btype="start">🔵 Start</button>
+    </div>
+    <div class="toolbar-row" id="ed-color-row">
+      <span class="color-label">Farbe:</span>
+      <button class="color-btn active" data-color="#3aa6ff" style="background:#3aa6ff"></button>
+      <button class="color-btn" data-color="#ff4444" style="background:#ff4444"></button>
+      <button class="color-btn" data-color="#2ee06a" style="background:#2ee06a"></button>
+      <button class="color-btn" data-color="#ffc531" style="background:#ffc531"></button>
+      <button class="color-btn" data-color="#b06bff" style="background:#b06bff"></button>
+      <button class="color-btn" data-color="#14b8a6" style="background:#14b8a6"></button>
+    </div>
+    <div class="toolbar-row">
+      <button id="ed-x-minus">X−</button><button id="ed-x-plus">X+</button>
+      <button id="ed-y-minus">Y−</button><button id="ed-y-plus">Y+</button>
+      <button id="ed-z-minus">Z−</button><button id="ed-z-plus">Z+</button>
+      <button id="ed-rotate">🔄 Drehen</button>
+      <button id="ed-delete" class="danger">🗑️ Löschen</button>
+    </div>
+    <div class="toolbar-row">
+      <button id="ed-undo">↶ Rückgängig</button>
+      <button id="ed-clear" class="danger">🗑️ Alles leeren</button>
+      <button id="ed-test" class="primary">▶ Testen</button>
+      <button id="ed-export" class="gold">📋 Code</button>
+      <button id="ed-exit" class="danger">✖ Verlassen</button>
+    </div>
+  </div>
+  <div class="hud-controls">WASD Kamera · Q/E Höhe · Klick Platzieren · Shift+Klick Löschen</div>
+</div>
+
+<!-- CAR HUD -->
+<div id="car-hud" class="hud-overlay hidden">
+  <div class="hud-top">
+    <div class="hud-user">
+      <span id="car-player-name">-</span>
+      <span class="hud-badge money">💵 <span id="car-money">10.000</span></span>
+      <span class="hud-badge">🪙 <span id="car-coins">0</span></span>
+    </div>
+    <button class="btn-leave" id="car-exit">Verlassen</button>
+  </div>
+  <div class="car-speedo">
+    <div class="speedo-row">
+      <div class="speedo-big"><span id="car-speed-val">0</span><span class="unit">km/h</span></div>
+      <div class="speedo-gear" id="car-gear-val">1</div>
+    </div>
+    <div class="speedo-rpm-bar"><div class="speedo-rpm-fill" id="car-rpm-fill"></div></div>
+    <div class="speedo-labels">
+      <span><span id="car-rpm-val">800</span> RPM</span>
+      <span id="car-mode-val">Automatik</span>
+    </div>
+    <div class="speedo-fuel">
+      <div class="fuel-bar"><div class="fuel-fill" id="car-fuel-fill"></div></div>
+      <span>⛽ <span id="car-fuel-val">50.0</span>L</span>
+    </div>
+  </div>
+  <div class="gas-panel hidden" id="gas-panel">
+    <div class="gas-title">⛽ TANKSTELLE</div>
+    <button class="gas-btn" id="btn-gas-10">Nachtanken (+10L · 10 💵)</button>
+    <button class="gas-btn secondary" id="btn-gas-full">Volltanken (100 💵)</button>
+  </div>
+  <div class="car-actions">
+    <button id="btn-open-dealer" class="special">🏪 Autohändler (B)</button>
+    <button id="btn-open-tuning">🔧 Tuning (T)</button>
+  </div>
+  <div class="hud-controls">WASD Fahren · <b>Space</b> Handbremse · <b>G</b> Auto/Manuell · <b>Q/E</b> Schalten · <b>R</b> Reset · <b>B</b> Händler · <b>T</b> Tuning</div>
+</div>
+
+<!-- DEALER MODAL -->
+<div class="modal" id="modal-dealer">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2>🏪 Autohändler</h2>
+      <button class="modal-close" data-close="modal-dealer">Schließen ✕</button>
+    </div>
+    <p style="color:#8ea0bb;font-size:13px;margin-bottom:16px;">
+      Dein Geld: <b style="color:#2ee06a" id="dealer-money">0</b> 💵 ·
+      FM: <b style="color:#ffc531" id="dealer-coins">0</b> 🪙
+    </p>
+    <div class="car-grid" id="dealer-grid"></div>
+  </div>
+</div>
+
+<!-- TUNING MODAL -->
+<div class="modal" id="modal-tuning">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2>🔧 Tuning-Garage</h2>
+      <button class="modal-close" data-close="modal-tuning">Schließen ✕</button>
+    </div>
+    <p style="color:#8ea0bb;font-size:13px;margin-bottom:16px;">
+      Aktuelles Auto: <b style="color:#fff" id="tuning-current-car">Deno Lio</b>
+    </p>
+    <div class="tuning-section">
+      <h3>🎨 Optik &amp; Fahrwerk</h3>
+      <div class="tuning-row">
+        <label>Lackfarbe</label>
+        <input type="color" id="tun-color" class="color-picker" value="#0a0a0a">
+        <span class="val" id="tun-color-val">#0a0a0a</span>
+      </div>
+      <div class="tuning-row">
+        <label>Radsturz (Camber)</label>
+        <input type="range" id="tun-camber" min="-15" max="15" value="0" step="1">
+        <span class="val" id="tun-camber-val">0°</span>
+      </div>
+      <div class="tuning-row">
+        <label>Fahrwerkshöhe</label>
+        <input type="range" id="tun-height" min="-15" max="10" value="0" step="1">
+        <span class="val" id="tun-height-val">0</span>
+      </div>
+    </div>
+    <div class="tuning-section">
+      <h3>⚡ Leistung &amp; Sound</h3>
+      <div class="tuning-row">
+        <label>Turbo (0-3)</label>
+        <input type="range" id="tun-turbo" min="0" max="3" value="0" step="1">
+        <span class="val" id="tun-turbo-val">0</span>
+      </div>
+      <div class="tuning-row">
+        <label>Auspuff-Sound (0-3)</label>
+        <input type="range" id="tun-exhaust" min="0" max="3" value="0" step="1">
+        <span class="val" id="tun-exhaust-val">0</span>
+      </div>
+    </div>
+    <button class="big-action" id="tun-apply">Änderungen übernehmen</button>
+  </div>
+</div>
+
+<!-- Load Babylon.js -->
+<script src="https://cdn.babylonjs.com/babylon.js"></script>
+
+<!-- Shared FM namespace (must load before obby.js / autowelt.js) -->
+<script>
+"use strict";
+
+/* ==================== HELPERS ==================== */
+function fmt(n){ return Math.floor(n).toLocaleString('de-DE'); }
+function todayStr(){ return new Date().toDateString(); }
+function pick(arr){ return arr[Math.floor(Math.random() * arr.length)]; }
+function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
+
+/* ==================== FM NAMESPACE ==================== */
+window.FM = {
+  canvas: document.getElementById('gameCanvas'),
+  currentEngine: null,
+  activeGame: null,
+
+  state: {
+    user: null,
+    coins: 0,
+    money: 10000,
+    skin: '#3aa0ff',
+    graphics: 'Pro Grafik',
+    lastDaily: '',
+    savedObby: null,
+    ownedCars: ['deno'],
+    currentCar: 'deno',
+    tuning: {},
+    fuel: 50
+  },
+
+  GFX: {
+    'Mini Grafik':   { hwScale: 2.0, shadows: false, shadowMap: 512  },
+    'Okay Grafik':   { hwScale: 1.5, shadows: false, shadowMap: 1024 },
+    'Mittel Grafik': { hwScale: 1.2, shadows: false, shadowMap: 1024 },
+    'Pro Grafik':    { hwScale: 1.0, shadows: true,  shadowMap: 1024 },
+    'Ultra Grafik':  { hwScale: 0.8, shadows: true,  shadowMap: 2048 },
+    'Max Grafik':    { hwScale: 0.6, shadows: true,  shadowMap: 4096 }
+  },
+
+  SKINS: [
+    { name:'Ozean', color:'#3aa0ff' },
+    { name:'Feuer', color:'#ff4444' },
+    { name:'Neon', color:'#2ee06a' },
+    { name:'Gold', color:'#ffc531' },
+    { name:'Violett', color:'#b06bff' },
+    { name:'Pink', color:'#ff7ad9' },
+    { name:'Schatten', color:'#2a2f3a' },
+    { name:'Schnee', color:'#f0f4ff' },
+    { name:'Orange', color:'#ff8a00' },
+    { name:'Türkis', color:'#14b8a6' }
+  ],
+
+  CARS: {
+    deno:    { name:'Deno Lio',          price:0,      priceType:'free',  color:'#0a0a0a', maxSpeed:52, accel:12, desc:'Dein Starter-Auto. Zuverlässig und schwarz.' },
+    bavaria: { name:'Bavaria 3er',       price:10000,  priceType:'money', color:'#1a3a6a', maxSpeed:62, accel:14, desc:'Sportliche Limousine im klassischen Stil.' },
+    emw:     { name:'EMW d36',           price:30000,  priceType:'money', color:'#f0f0f0', maxSpeed:72, accel:17, desc:'Legendärer Drift-Klassiker.' },
+    skyline: { name:'Nismo Skyline R34', price:100000, priceType:'money', color:'#2a5a9a', maxSpeed:85, accel:20, desc:'JDM-Legende mit ordentlich Druck.' },
+    tesla:   { name:'Rainbow Tesla',     price:20,     priceType:'coins', color:'#ffffff', maxSpeed:95, accel:24, desc:'Elektro-Sportwagen mit Farbwechsel-Lack.' }
+  },
+
+  /* -------- Persistence -------- */
+  userKey(){ return 'fmplays_v3_' + (this.state.user ? this.state.user.id : 'anon'); },
+
+  save(){
+    if(!this.state.user) return;
+    try {
+      localStorage.setItem(this.userKey(), JSON.stringify({
+        coins: this.state.coins, money: this.state.money,
+        skin: this.state.skin, graphics: this.state.graphics,
+        lastDaily: this.state.lastDaily, savedObby: this.state.savedObby,
+        ownedCars: this.state.ownedCars, currentCar: this.state.currentCar,
+        tuning: this.state.tuning, fuel: this.state.fuel
+      }));
+    } catch(e){}
+  },
+
+  load(){
+    if(!this.state.user) return;
+    try {
+      const raw = localStorage.getItem(this.userKey());
+      if(!raw) return;
+      const d = JSON.parse(raw);
+      if(typeof d.coins === 'number') this.state.coins = d.coins;
+      if(typeof d.money === 'number') this.state.money = d.money;
+      if(d.skin) this.state.skin = d.skin;
+      if(d.graphics && this.GFX[d.graphics]) this.state.graphics = d.graphics;
+      if(d.lastDaily) this.state.lastDaily = d.lastDaily;
+      if(d.savedObby) this.state.savedObby = d.savedObby;
+      if(Array.isArray(d.ownedCars) && d.ownedCars.length) this.state.ownedCars = d.ownedCars;
+      if(d.currentCar && this.CARS[d.currentCar]) this.state.currentCar = d.currentCar;
+      if(d.tuning) this.state.tuning = d.tuning;
+      if(typeof d.fuel === 'number') this.state.fuel = d.fuel;
+    } catch(e){}
+  },
+
+  /* -------- Tuning helper -------- */
+  getTuning(carId){
+    if(!this.state.tuning[carId]){
+      this.state.tuning[carId] = {
+        color: this.CARS[carId].color,
+        camber: 0,
+        height: 0,
+        turbo: 0,
+        exhaust: 0
+      };
+    }
+    return this.state.tuning[carId];
+  },
+
+  /* -------- UI helpers -------- */
+  toast(msg, dur){
+    dur = dur || 2400;
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = msg;
+    document.body.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = '0';
+      setTimeout(() => el.remove(), 400);
+    }, dur);
+  },
+
+  updateHUD(){
+    const s = this.state;
+    if(s.user){
+      document.getElementById('lobby-name').textContent = s.user.name;
+      document.getElementById('lobby-id').textContent = '#' + s.user.id;
+      document.getElementById('lobby-admin-badge').classList.toggle('hidden', !s.user.isAdmin);
+      document.getElementById('lobby-coins').textContent = fmt(s.coins);
+      document.getElementById('lobby-money').textContent = fmt(s.money);
+      const btn = document.getElementById('btn-daily');
+      if(s.lastDaily === todayStr()){
+        btn.disabled = true; btn.textContent = '✓';
+      } else {
+        btn.disabled = false; btn.textContent = '+1';
+      }
+    }
+    // Game HUDs
+    document.getElementById('obby-coins').textContent = fmt(s.coins);
+    document.getElementById('obby-player-name').textContent = s.user ? s.user.name : '-';
+    document.getElementById('car-coins').textContent = fmt(s.coins);
+    document.getElementById('car-money').textContent = fmt(s.money);
+    document.getElementById('car-player-name').textContent = s.user ? s.user.name : '-';
+  },
+
+  disposeCurrentEngine(){
+    if(this.currentEngine){
+      try { this.currentEngine.dispose(); } catch(e){}
+      this.currentEngine = null;
+    }
+  },
+
+  showGame(){
+    this.canvas.classList.remove('hidden');
+    document.getElementById('lobby').classList.add('hidden');
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  },
+
+  showLobby(){
+    this.canvas.classList.add('hidden');
+    document.getElementById('lobby').classList.remove('hidden');
+    document.getElementById('obby-hud').classList.add('hidden');
+    document.getElementById('car-hud').classList.add('hidden');
+    document.getElementById('editor-hud').classList.add('hidden');
+    document.getElementById('modal-dealer').classList.remove('active');
+    document.getElementById('modal-tuning').classList.remove('active');
+    document.getElementById('gas-panel').classList.add('hidden');
+    this.activeGame = null;
+    this.updateHUD();
+  }
+};
+
+/* ==================== LOGIN / LOBBY LOGIC ==================== */
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  if(id){
+    const el = document.getElementById(id);
+    if(el) el.classList.add('active');
+  }
+}
+
+function loginSuccess(user){
+  FM.state.user = user;
+  FM.load();
+  FM.updateHUD();
+  renderSkins();
+  renderGfx();
+  document.getElementById('lobby').classList.remove('hidden');
+  showScreen(null);
+}
+
+function generateID(){ return 'FM-' + Math.random().toString(36).substring(2, 8).toUpperCase(); }
+
+// Guest login
+document.getElementById('btn-guest').onclick = () => {
+  const name = 'Gast' + Math.floor(Math.random() * 9000 + 1000);
+  loginSuccess({ name, id: generateID(), isGuest: true });
+};
+
+// Email login
+document.getElementById('btn-email-open').onclick = () => showScreen('scr-email');
+document.getElementById('btn-email-back').onclick = () => showScreen('scr-login');
+document.getElementById('btn-email-login').onclick = () => {
+  const name = document.getElementById('inp-name').value.trim();
+  const email = document.getElementById('inp-email').value.trim().toLowerCase();
+  const pin = document.getElementById('inp-pin').value.trim();
+  const err = document.getElementById('email-err');
+
+  if(!name || name.length < 2){ err.textContent = 'Name zu kurz.'; return; }
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ err.textContent = 'Ungültige E-Mail.'; return; }
+  if(!/^\d{4}$/.test(pin)){ err.textContent = 'PIN muss 4 Ziffern haben.'; return; }
+
+  const pinKey = 'fmplays_pin_' + email;
+  const savedPin = localStorage.getItem(pinKey);
+  if(savedPin && savedPin !== pin){ err.textContent = 'Falsche PIN.'; return; }
+  if(!savedPin) localStorage.setItem(pinKey, pin);
+
+  err.textContent = '';
+  const id = 'FM-' + email.replace(/[^a-z0-9]/g, '').substring(0, 6).toUpperCase();
+  loginSuccess({ name, id, email });
+};
+
+// Admin login
+document.getElementById('btn-admin-open').onclick = () => showScreen('scr-admin');
+document.getElementById('btn-admin-back').onclick = () => showScreen('scr-login');
+document.getElementById('btn-admin-login').onclick = () => {
+  const code = document.getElementById('inp-admin-code').value.trim();
+  const err = document.getElementById('admin-err');
+  if(code !== 'FMADMIN'){ err.textContent = 'Falscher Code.'; return; }
+  err.textContent = '';
+  loginSuccess({
+    name: 'Admin', id: 'FM-ADMIN', isAdmin: true,
+    _boost: { coins: 100, money: 500000, allCars: true }
+  });
+  // Admin boost
+  if(FM.state.coins < 100) FM.state.coins = 100;
+  if(FM.state.money < 500000) FM.state.money = 500000;
+  Object.keys(FM.CARS).forEach(id => {
+    if(FM.state.ownedCars.indexOf(id) === -1) FM.state.ownedCars.push(id);
+  });
+  FM.save(); FM.updateHUD();
+};
+
+// Logout
+document.getElementById('btn-logout').onclick = () => {
+  FM.save();
+  FM.disposeCurrentEngine();
+  FM.state.user = null;
+  FM.state.coins = 0;
+  FM.state.money = 10000;
+  FM.state.ownedCars = ['deno'];
+  FM.state.currentCar = 'deno';
+  FM.state.tuning = {};
+  FM.state.fuel = 50;
+  FM.state.lastDaily = '';
+  FM.showLobby();
+  document.getElementById('lobby').classList.add('hidden');
+  showScreen('scr-login');
+};
+
+// Daily bonus
+document.getElementById('btn-daily').onclick = () => {
+  if(FM.state.lastDaily === todayStr()) return;
+  FM.state.lastDaily = todayStr();
+  FM.state.coins += 1;
+  FM.save();
+  FM.updateHUD();
+  FM.toast('🎁 Tagesbonus: +1 FM Münze!');
+};
+
+/* ==================== TABS ==================== */
+document.querySelectorAll('.lobby-tabs button').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.lobby-tabs button').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-page').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  };
+});
+
+/* ==================== GFX / SKINS RENDERING ==================== */
+function renderGfx(){
+  const grid = document.getElementById('gfx-grid');
+  grid.innerHTML = '';
+  Object.keys(FM.GFX).forEach(name => {
+    const btn = document.createElement('button');
+    btn.textContent = name;
+    if(name === FM.state.graphics) btn.classList.add('active');
+    btn.onclick = () => {
+      FM.state.graphics = name;
+      FM.save();
+      renderGfx();
+      FM.toast('Grafik: ' + name);
+    };
+    grid.appendChild(btn);
+  });
+}
+
+function renderSkins(){
+  const grid = document.getElementById('skin-grid');
+  grid.innerHTML = '';
+  FM.SKINS.forEach(s => {
+    const card = document.createElement('div');
+    card.className = 'skin-card' + (s.color === FM.state.skin ? ' active' : '');
+    const prev = document.createElement('div');
+    prev.className = 'skin-preview';
+    prev.style.background = s.color;
+    card.appendChild(prev);
+    const label = document.createElement('span');
+    label.textContent = s.name;
+    card.appendChild(label);
+    card.onclick = () => {
+      FM.state.skin = s.color;
+      FM.save();
+      renderSkins();
+      FM.toast('Skin: ' + s.name);
+    };
+    grid.appendChild(card);
+  });
+}
+
+/* ==================== OBBY CODE INPUT ==================== */
+document.getElementById('btn-code-load').onclick = () => {
+  const raw = document.getElementById('obby-code-input').value.trim();
+  if(!raw) return;
+  const lower = raw.toLowerCase();
+  if(lower === 'baue obby' || lower === 'baueobby' || lower === 'creator'){
+    document.getElementById('obby-code-input').value = '';
+    if(window.ObbyGame && window.ObbyGame.startCreator) window.ObbyGame.startCreator();
+    return;
+  }
+  try {
+    const binary = atob(raw);
+    const bytes = new Uint8Array(binary.length);
+    for(let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    const json = new TextDecoder().decode(bytes);
+    const data = JSON.parse(json);
+    const blocks = Array.isArray(data.blocks) ? data.blocks : (Array.isArray(data) ? data : null);
+    if(!blocks || !blocks.length){ FM.toast('❌ Ungültiger Code.'); return; }
+    document.getElementById('obby-code-input').value = '';
+    FM.toast('✅ Obby geladen (' + blocks.length + ' Blöcke)');
+    setTimeout(() => {
+      if(window.ObbyGame) window.ObbyGame.startWithData(blocks);
+    }, 300);
+  } catch(e){
+    FM.toast('❌ Ungültiger Code.');
+  }
+};
+
+/* ==================== GAME BUTTONS ==================== */
+document.getElementById('btn-play-obby').onclick = () => {
+  if(window.ObbyGame) window.ObbyGame.start();
+};
+document.getElementById('btn-build-obby').onclick = () => {
+  if(window.ObbyGame) window.ObbyGame.startCreator();
+};
+document.getElementById('btn-play-car').onclick = () => {
+  if(window.AutoWelt) window.AutoWelt.start();
+};
+
+/* ==================== MODAL CLOSE ==================== */
+document.querySelectorAll('.modal-close').forEach(btn => {
+  btn.onclick = () => {
+    const id = btn.dataset.close;
+    document.getElementById(id).classList.remove('active');
+    if(window.AutoWelt && window.AutoWelt.onModalClose) window.AutoWelt.onModalClose();
+  };
+});
+
+// Init
+FM.updateHUD();
+</script>
+
+<!-- Game scripts -->
+<script src="obby.js"></script>
+<script src="autowelt.js"></script>
+
+</body>
+</html>
